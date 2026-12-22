@@ -1,0 +1,48 @@
+openapi: 3.0.0
+components:
+  schemas:
+    StructWithAnyValues:
+      type: object
+      properties:
+        value:
+          description: Value can be anything.
+          nullable: true
+        values:
+          type: array
+          nullable: true
+          items:
+            nullable: true
+        extra:
+          type: object
+          nullable: true
+          additionalProperties:
+            nullable: true
+        Stringer:
+          nullable: true
+      required:
+      - value
+      - values
+      - Stringer
+info:
+  title: any-values.yaml
+  version: 0.0.0
+paths:
+  /:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StructWithAnyValues'
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: object
+                nullable: true
+                additionalProperties:
+                  nullable: true
+        default:
+          description: ""

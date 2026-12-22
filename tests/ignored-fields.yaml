@@ -1,0 +1,41 @@
+openapi: 3.0.0
+components:
+  schemas:
+    OK:
+      type: object
+      properties:
+        ok:
+          type: boolean
+      required:
+      - ok
+    StructWithIgnoredFields:
+      type: object
+      properties:
+        name:
+          type: string
+        "-":
+          description: Dash is not ignored, its name is "-".
+          type: string
+      required:
+      - name
+      - "-"
+info:
+  title: ignored-fields.yaml
+  version: 0.0.0
+paths:
+  /:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StructWithIgnoredFields'
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: ""
