@@ -297,6 +297,9 @@ func (api *API) RegisterModel(model Model, opts ...ModelOpts) (name string, sche
 		schema = openapi3.NewFloat64Schema()
 	case reflect.Bool:
 		schema = openapi3.NewBoolSchema()
+	case reflect.Interface:
+		// An interface can hold any value, including nil, so don't restrict the schema.
+		schema = openapi3.NewSchema().WithNullable()
 	case reflect.Pointer:
 		name, schema, err = api.RegisterModel(modelFromType(t.Elem()), WithNullable())
 	case reflect.Map:
@@ -323,6 +326,10 @@ func (api *API) RegisterModel(model Model, opts ...ModelOpts) (name string, sche
 			if !f.IsExported() {
 				continue
 			}
+			// Skip fields that encoding/json never reads or writes.
+			if f.Tag.Get("json") == "-" {
+				continue
+			}
 			// Get JSON fieldName.
 			jsonTags := strings.Split(f.Tag.Get("json"), ",")
 			fieldName := jsonTags[0]
@@ -335,7 +342,8 @@ func (api *API) RegisterModel(model Model, opts ...ModelOpts) (name string, sche
 			if err != nil {
 				return name, schema, fmt.Errorf("error getting schema for type %q, field %q, failed to get schema for embedded type %q: %w", t, fieldName, f.Type, err)
 			}
-			if f.Anonymous {
+			// encoding/json treats an embedded interface as a normal field.
+			if f.Anonymous && f.Type.Kind() != reflect.Interface {
 				// It's an anonymous type, no need for a reference to it,
 				// since we're copying the fields.
 				if !alreadyExists {

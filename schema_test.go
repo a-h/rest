@@ -175,6 +175,24 @@ func (*FieldWithCustomisation) ApplyCustomSchema(s *openapi3.Schema) {
 	s.Example = "model_field_customisation"
 }
 
+type StructWithIgnoredFields struct {
+	Name string `json:"name"`
+	// Ignored has a type that can't be in a schema.
+	Ignored func() `json:"-"`
+	// The fields of an ignored embedded struct are ignored too.
+	EmbeddedStructA `json:"-"`
+	// Dash is not ignored, its name is "-".
+	Dash string `json:"-,"`
+}
+
+type StructWithAnyValues struct {
+	// Value can be anything.
+	Value  any            `json:"value"`
+	Values []any          `json:"values"`
+	Extra  map[string]any `json:"extra,omitempty"`
+	fmt.Stringer
+}
+
 type StructWithTags struct {
 	A string `json:"a" rest:"A is a string."`
 }
@@ -401,6 +419,24 @@ func TestSchema(t *testing.T) {
 				api.Get("/struct-ptr-with-customisation").
 					HasResponseModel(http.StatusOK, ModelOf[*StructWithCustomisation]())
 				return
+			},
+		},
+		{
+			name: "ignored-fields.yaml",
+			setup: func(api *API) error {
+				api.Post("/").
+					HasRequestModel(ModelOf[StructWithIgnoredFields]()).
+					HasResponseModel(http.StatusOK, ModelOf[OK]())
+				return nil
+			},
+		},
+		{
+			name: "any-values.yaml",
+			setup: func(api *API) error {
+				api.Post("/").
+					HasRequestModel(ModelOf[StructWithAnyValues]()).
+					HasResponseModel(http.StatusOK, ModelOf[map[string]any]())
+				return nil
 			},
 		},
 		{
